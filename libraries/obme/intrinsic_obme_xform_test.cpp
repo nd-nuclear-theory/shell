@@ -830,7 +830,7 @@ bool TestTranslationallyInvariantOBDME(
       // obd_trinv at Nmax=6 (and below). 
       // While this configuration (raw,swap==1,0) works only for Nmax=0. 
       //DensityMap t = TransformDensity(raw,swap==1,0);
-      DensityMap t = TransformDensity(raw,swap==1,6);
+      DensityMap t = TransformDensity(raw,swap==1,10);
       double dev = 0.;
       for (const auto& kv : t)
         if (ref_map.count(kv.first))
@@ -872,6 +872,240 @@ bool TestTranslationallyInvariantOBDME(
 
 
 ////////////////////////////////////////////////////////////////
+// translationally invariant transformation of a reduced OBDME
+// ("transitions_robdme") file
+//
+// Reads <filename>, replaces each ROBDME by its translationally invariant
+// counterpart rho_TI = M^{-1} rho (Navratil 2021, eq. (14)), and writes
+// <filename>.trinv, identical to the input except for the values.
+//
+////////////////////////////////////////////////////////////////
+std::string FormatFortranE(double value)
+// Fortran-style 0.dddddddd E+xx formatting (ES->E, 8 significant digits),
+// as in the ROBDME files, e.g. -0.33334767E-04
+{
+  if (value==0.)
+    return "0.00000000E+00";
+  char buf[64];
+  std::snprintf(buf,sizeof(buf),"%.7E",std::fabs(value));  // d.dddddddE+XX
+  const int exponent = std::atoi(buf+10) + 1;
+  char out[64];
+  std::snprintf(out,sizeof(out),"%s0.%c%.7sE%+03d",
+                (value<0.) ? "-" : "", buf[0], buf+2, exponent);
+  return std::string(out);
+}
+
+std::string ReplaceFourthToken(const std::string& line, double value)
+// Replace the 4th whitespace-delimited token of the line by the formatted
+// value, right-aligned in the same field (same end column as the original).
+{
+  std::size_t pos = 0, end3 = 0, start4 = 0, end4 = 0;
+  for (int token=1; token<=4; ++token)
+    {
+      pos = line.find_first_not_of(" \t",pos);
+      if (pos==std::string::npos) return line;
+      std::size_t start = pos;
+      pos = line.find_first_of(" \t",pos);
+      if (pos==std::string::npos) pos = line.size();
+      if (token==3) end3 = pos;
+      if (token==4) { start4 = start; end4 = pos; }
+    }
+  (void)start4;
+  std::string str = FormatFortranE(value);
+  std::size_t width = end4 - end3;
+  if (str.size()+1>width) width = str.size()+1;
+  return line.substr(0,end3) + std::string(width-str.size(),' ') + str + line.substr(end4);
+}
+
+struct RobdmeEntry { std::size_t line_index; int a; int b; int K; double value; };
+
+bool WriteTranslationallyInvariantROBDMEFile(
+    const std::string& filename,
+    int extra_N = 3,
+    bool swap_indices = false
+  )
+// extra_N: enlarge the M truncation beyond the file's (N1max,N12max), as in
+//   TransformDensity (needed since M^{-1} feeds high-N elements into low-N ones)
+// swap_indices: interpret file pair (ia,ib) as (n2,n1) rather than (n1,n2)
+{
+  // read file
+  std::ifstream stream(filename);
+  if (!stream)
+    {
+      std::cerr << "ERROR: cannot open " << filename << std::endl;
+      return false;
+    }
+  std::vector<std::string> lines;
+  for (std::string line; std::getline(stream,line); )
+    lines.push_back(line);
+  stream.close();
+
+  // parse
+  int Z_bra=-1, N_bra=-1, Z_ket=-1, N_ket=-1;
+  std::vector<DensityOrbital> orbitals;
+  std::vector<RobdmeEntry> entries;
+  int mode = 0;  // 0 header, 1 orbital list, 2 ROBDMEs
+  for (std::size_t i=0; i<lines.size(); ++i)
+    {
+      const std::string& line = lines[i];
+      const char* s = line.c_str();
+      std::size_t first = line.find_first_not_of(" \t");
+      if (first==std::string::npos) continue;
+
+      if (line[first]=='#')
+        {
+          if (line.find("ia, na, la")!=std::string::npos) mode = 1;
+          else if (line.find("ia, ib")!=std::string::npos) mode = 2;
+          continue;
+        }
+
+      int i1,i2,i3,i4,i5;
+      double v1,v2;
+      if (mode==0)
+        {
+          if ((line.find("bra Z N")!=std::string::npos) && (std::sscanf(s," %d %d",&i1,&i2)==2))
+            { Z_bra = i1; N_bra = i2; }
+          else if ((line.find("ket Z N")!=std::string::npos) && (std::sscanf(s," %d %d",&i1,&i2)==2))
+            { Z_ket = i1; N_ket = i2; }
+        }
+      else if (mode==1)
+        {
+          // ia, na, la, 2ja, 2tz, wt
+          if (std::sscanf(s," %d %d %d %d %d %lf",&i1,&i2,&i3,&i4,&i5,&v1)==6)
+            {
+              if (i1!=int(orbitals.size())+1)
+                {
+                  std::cerr << "ERROR: orbital list out of order" << std::endl;
+                  return false;
+                }
+              orbitals.push_back({i2,i3,HalfInt(i4,2)});
+            }
+        }
+      else
+        {
+          // ia, ib, K, ROBDME
+          if (std::sscanf(s," %d %d %d %lf",&i1,&i2,&i3,&v2)==4)
+            entries.push_back({i,i1,i2,i3,v2});
+        }
+    }
+
+  if ((Z_bra<0)||(Z_ket<0)||orbitals.empty()||entries.empty())
+    {
+      std::cerr << "ERROR: could not parse " << filename << std::endl;
+      return false;
+    }
+  if ((Z_bra+N_bra)!=(Z_ket+N_ket))
+    {
+      std::cerr << "ERROR: bra and ket have different nucleon number" << std::endl;
+      return false;
+    }
+  const int A = Z_bra + N_bra;
+
+  // truncation of the M space
+  int Nmax_op = 0, Ntot_max = 0;
+  for (const auto& o : orbitals)
+    Nmax_op = std::max(Nmax_op,2*o.n+o.l);
+  for (const auto& e : entries)
+    {
+      const auto& oa = orbitals.at(e.a-1);
+      const auto& ob = orbitals.at(e.b-1);
+      Ntot_max = std::max(Ntot_max,(2*oa.n+oa.l)+(2*ob.n+ob.l));
+    }
+  const int N1max_mat = Nmax_op + extra_N;
+  const int N2max_mat = Ntot_max + 2*extra_N;
+
+  // group entries by (K,g0): K=J0 rank, g0 = parity of l_a+l_b
+  std::map<std::pair<int,int>,std::vector<std::size_t>> blocks;
+  for (std::size_t k=0; k<entries.size(); ++k)
+    {
+      const auto& oa = orbitals.at(entries[k].a-1);
+      const auto& ob = orbitals.at(entries[k].b-1);
+      blocks[{entries[k].K,(oa.l+ob.l)%2}].push_back(k);
+    }
+
+  std::vector<double> new_value(entries.size());
+  for (std::size_t k=0; k<entries.size(); ++k)
+    new_value[k] = entries[k].value;
+  int skipped = 0;
+  double max_cond = 1.;
+
+  for (const auto& block : blocks)
+    {
+      const int J0 = block.first.first;
+      const int g0 = block.first.second;
+      const std::vector<std::size_t>& sel = block.second;
+
+      const int Delta_N_max = DeltaNMaxForParity(N1max_mat,g0);
+      const shell::OneBodyOperatorDeltaNSpace space(J0,g0,Delta_N_max,N1max_mat,N2max_mat);
+      const shell::OneBodyOperatorDeltaNSectors sectors(space);
+      basis::OperatorBlocks<double> matrices, inverse_matrices;
+      shell::ConstructOneBodyOperatorDeltaNMatrix(space,sectors,A,matrices);
+      double cond = 1.;
+      shell::InvertOneBodyOperatorDeltaNMatrix(matrices,inverse_matrices,&cond);
+      max_cond = std::max(max_cond,cond);
+
+      std::vector<Eigen::VectorXd> source(space.size());
+      for (std::size_t si=0; si<space.size(); ++si)
+        source[si] = Eigen::VectorXd::Zero(space.GetSubspace(si).size());
+
+      std::vector<std::array<std::size_t,2>> location(sel.size());
+      std::vector<bool> found(sel.size(),false);
+      for (std::size_t k=0; k<sel.size(); ++k)
+        {
+          const RobdmeEntry& e = entries[sel[k]];
+          const auto& oa = orbitals.at(e.a-1);
+          const auto& ob = orbitals.at(e.b-1);
+          std::size_t si, st;
+          bool ok = swap_indices ? LocateOrbitalPair(space,ob,oa,si,st)
+                                 : LocateOrbitalPair(space,oa,ob,si,st);
+          if (!ok)
+            {
+              std::cerr << "warning: pair (" << e.a << "," << e.b << ") K=" << e.K
+                        << " not in M space; value left unchanged" << std::endl;
+              ++skipped;
+              continue;
+            }
+          found[k] = true;
+          location[k] = {si,st};
+          source[si](st) = e.value;
+        }
+
+      std::vector<Eigen::VectorXd> target(space.size());
+      for (std::size_t si=0; si<space.size(); ++si)
+        target[si] = inverse_matrices[si]*source[si];
+
+      for (std::size_t k=0; k<sel.size(); ++k)
+        if (found[k])
+          new_value[sel[k]] = target[location[k][0]](location[k][1]);
+
+      std::cout << "block K=" << J0 << " g0=" << g0
+                << ": " << sel.size() << " ROBDMEs, M space N1max=" << N1max_mat
+                << " N2max=" << N2max_mat << ", cond=" << cond << std::endl;
+    }
+
+  // write output: same lines, only the ROBDME values replaced
+  for (std::size_t k=0; k<entries.size(); ++k)
+    lines[entries[k].line_index] = ReplaceFourthToken(lines[entries[k].line_index],new_value[k]);
+
+  const std::string out_filename = filename + ".trinv";
+  std::ofstream out(out_filename);
+  if (!out)
+    {
+      std::cerr << "ERROR: cannot write " << out_filename << std::endl;
+      return false;
+    }
+  for (const auto& line : lines)
+    out << line << '\n';
+  out.close();
+
+  std::cout << "A=" << A << "  " << entries.size() << " ROBDMEs transformed ("
+            << skipped << " skipped), max condition number " << max_cond << std::endl
+            << "written: " << out_filename << std::endl;
+  return true;
+}
+
+
+////////////////////////////////////////////////////////////////
 // main
 ////////////////////////////////////////////////////////////////
 
@@ -893,6 +1127,13 @@ int main(int argc, char **argv)
   //SerializeOneBodyOperator();
   
   TestOneBodyOperatorDeltaNMatrixInverse();
+
+  if ((argc>=3) && (std::string(argv[1])=="--trinv"))
+  {
+    int extra_N = (argc>=4) ? std::atoi(argv[3]) : 3;
+    return WriteTranslationallyInvariantROBDMEFile(argv[2],extra_N) ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+  if ((argc>=3) && (std::string(argv[1])=="--trinv"))
 
   if (argc>=3)
     {
