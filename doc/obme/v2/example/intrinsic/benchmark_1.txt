@@ -1,0 +1,10 @@
+
+ Test of M and M^-1
+
+J0 0 g0 0 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.19927 | nonzero N_orb<N_Jac 1188  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 8.48528e-07 (expect ~1e-5 or less)
+J0 0 g0 1 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.0666 | nonzero N_orb<N_Jac 1068  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 7.96659e-07 (expect ~1e-5 or less)
+J0 1 g0 0 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.19927 | nonzero N_orb<N_Jac 6972  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 8.44985e-07 (expect ~1e-5 or less)
+J0 1 g0 1 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.0666 | nonzero N_orb<N_Jac 6672  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 7.93725e-07 (expect ~1e-5 or less)
+J0 2 g0 0 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.13761 | nonzero N_orb<N_Jac 12498  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 8.31624e-07 (expect ~1e-5 or less)
+J0 2 g0 1 | max|M Minv-1| 1.11022e-16  max|Minv M-1| 1.11022e-16  cond 2.0666 | nonzero N_orb<N_Jac 11698  N_orb>N_Jac 0 (expect 0) | A->inf: max|M-(+-1)| 7.89352e-07 (expect ~1e-5 or less)
+

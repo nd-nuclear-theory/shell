@@ -19,8 +19,32 @@
 # - intrinsic_obme_xform.h
 # - intrinsic_obme_xform_test.cpp
 #
-# The goal is to use the OBDME from the 'trdens' file to find the same values as in 'obd_trinv'.
-# For example:
-#   ~/code/shell/libraries/obme/intrinsic_obme_xform_test \
-#   doc/obme/v2/example/intrinsic/Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_14/trdens.Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_Nmax0_Nmax0.14_gs-gs \
-#   doc/obme/v2/example/intrinsic/Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_14/obd_trinv.Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_Nmax0_Nmax0.14_gs-gs
+#
+# 1st benchmark : unitariry of the M^K matrix => (M^K)^{-1} (M^K) = 1
+#   with the TestOneBodyOperatorDeltaNMatrixInverse() function in intrinsic_obme_xform_test
+#     ./libraries/obme/intrinsic_obme_xform_test
+#     (see benchmark_1.txt)
+#
+# 2nd benchmark : find the same obd_trinv as Petr by applying our (M^K) matrix on trdens file
+#   The goal is to use the OBDME from the 'trdens' file to find the same values as in 'obd_trinv'.
+#     ./libraries/obme/intrinsic_obme_xform_test \ 
+#     doc/obme/v2/example/intrinsic/Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_14/trdens.Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_Nmax0_Nmax6.14_gs-gs \
+#     doc/obme/v2/example/intrinsic/Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_14/obd_trinv.Ne19_F19_NNn4lo500_3NlnlE7-srg1.8_Nmax0_Nmax6.14_gs-gs
+#     (see benchmark_2.txt)
+#   The first column 'trdens' correspond to the OBDME in the Slatter Determinant basis
+#   The second column 'M^-1 trdens' is the Slatter Determinant multiplies by the (M^K)^{-1} matrix 
+#   The third column 'obd_trinv' is the transformed OBDME from Petr obd_trinv files.
+#   The fourth column is the difference between 'M^-1 trdens' and 'obd_trinv'.
+#
+# 3rd benchmark : Apply our (M^K) matrix on transitions.robdme files
+#   The goal is to use the OBDME from the NCSM/NCCI code from UND and apply the (M^K) matrix to transfrom the OBDME to be 
+#   'translationally invariant'.
+#     ./libraries/obme/intrinsic_obme_xform_test --trinv \
+#     doc/obme/v2/example/intrinsic/6He_N2LO500opt/transitions.robdme.2J02.g0.n01.2J00.g0.n01.hw24.000.Nmax10 10
+#     (see benchmark_3.txt)
+#   here the argument '10' corresponds to the extra_N which expand the truncation, in general, extra_N = Nmax (in our case).
+#   The previous command can also take a 4th argument 'swap', this parameter was implemented to benchmark the right combinaison
+#   between (n1,n2)=swap=0 or (n2,n1)=swap=1.
+#   At the end, the RIGHT combinaison is swap=0 for the combinaison (n1,n2) and the 4th argument can be omitted.
+#   This command generate a new file in the form '.trinv' which contains the transformed OBDME in the same format as 
+#   transitions.robdme

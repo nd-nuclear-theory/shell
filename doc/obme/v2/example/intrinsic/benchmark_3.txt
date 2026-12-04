@@ -1,0 +1,4 @@
+
+block K=1 g0=0: 900 ROBDMEs, M space N1max=21 N2max=42, cond=959.692
+A=6  900 ROBDMEs transformed (0 skipped), max condition number 959.692
+written: doc/obme/v2/example/intrinsic/6He_N2LO500opt/transitions.robdme.2J02.g0.n01.2J00.g0.n01.hw24.000.Nmax10.trinv
