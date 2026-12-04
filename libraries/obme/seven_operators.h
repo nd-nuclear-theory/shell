@@ -63,10 +63,10 @@ enum class SevenOperatorType {
 };
 
 
-// Return parity change g0 = (l_f + l_i + J) mod 2 expected for a
-// given operator type and rank J:
-//   0  =>  normal parity  (MJ, DeltaJP, SigmaJ)
-//   1  =>  abnormal parity (DeltaJ, SigmaJP, SigmaJPP, OmegaJ, OmegaJP)
+// Return the parity change g0 = (l_f + l_i) mod 2 of the operator, for
+// a given operator type and rank J:
+//   normal parity   (MJ, DeltaJP, SigmaJ)                     => g0 = J mod 2
+//   abnormal parity (DeltaJ, SigmaJP, SigmaJPP, OmegaJ, OmegaJP) => g0 = (J+1) mod 2
 int SevenOperatorParityChange(SevenOperatorType operator_type, int J);
 
 
@@ -88,7 +88,16 @@ double SevenOperator(
 //   nf, lf, jf    : bra quantum numbers (n', l', j')
 //   bi, bf        : harmonic oscillator length parameter
 //   J             : operator rank
-//   q             : momentum transfer (units: 1/b if b given explicitly)
+//   q             : momentum transfer (units: 1/b if b given explicitly).
+//                   Used as is: the intrinsic rescaling q -> -sqrt((A-1)/A) q
+//                   is NOT applied here (it is done in SevenOperatorsOneBodyOperator)
+//   A             : mass number, for the translationally invariant factor
+//                   -sqrt((A-1)/A) applied to the gradient terms
+//                   (Delta, Delta', Omega, and Omega' through Omega).
+//                   A <= 1 switches the CM correction off.
+//
+// RMEs are in the Donnelly-Haxton convention (Edmonds-like Wigner-Eckart
+// theorem, e.g. <j||1||j> = sqrt(2j+1)) with Rose phase convention.
 //
 // Returns 0 if the parity / triangle selection rules are not satisfied.
 
@@ -109,20 +118,22 @@ void SevenOperatorsOneBodyOperator(
 // The caller must provide sectors constructed with
 //   J0  = J
 //   g0  = SevenOperatorParityChange(operator_type, J)
-//   Tz0 = 0
+//   Tz0 = 0 or +/-1 (the radial/spin part does not depend on Tz0)
 //
 // For each sector (bra subspace lf,jf; ket subspace li,ji) the
 // matrix element matrices[s](row, col) is set to
 //    <nf lf jf || T_J(q) || ni li ji>
 // where row = index of nf in bra subspace, col = index of ni in ket.
 //
-// RMEs are in Rose convention (consistent with the rest of obme/).
+// RMEs are in Rose phase convention (consistent with the rest of obme/).
 //
 // Arguments:
 //   operator_type : which SevenOperator to evaluate
 //   J             : operator rank
 //   q             : momentum transfer
 //   b             : harmonic oscillator length parameter
+//   A             : mass number; q is rescaled to q_intrinsic = -sqrt((A-1)/A) q
+//                   and passed to SevenOperator (A <= 1 => no CM correction)
 //   space         : one-body orbital space
 //   sectors       : pre-built sectors with matching J0/g0/Tz0
 //   matrices      : output operator blocks (resized and filled here)

@@ -339,6 +339,8 @@ double BesselMatrixElement_Plus(int ni, int li, double bi, int nf, int lf, doubl
 // BesselMatrixElement_Minus_Plus = <n' l' j' | j_L(rho)(d_rho + (l+2)/rho)(d_rho - l/rho) | n l j> ;
 // BesselMatrixElement_Plus_Plus = <n' l' j' | j_L(rho)(d_rho + (l)/rho)(d_rho + (l+1)/rho) | n l j> ;
 // BesselMatrixElement_Plus_Minus = <n' l' j' | j_L(rho)(d_rho - (l-1)/rho)(d_rho + (l+1)/rho) | n l j> ;
+// Not implemented yet (only needed by the operators of ref [3], commented out below).
+// The previous versions returned an uninitialized variable (undefined behaviour).
 
 // BesselMatrixElement_Minus_Minus
 double BesselMatrixElement_Minus_Minus(int ni, int li, double bi, int nf, int lf, double bf, int L, double q)
@@ -667,7 +669,7 @@ double SigmaJP_SevenOperator(int ni, int li, double ji, double bi, int nf, int l
 // Calculate the (reduced) matrix element : 
 //    <n' l' j' || Σ'_J(qr) || n l j>
 {
-	double SigmaJP = TranslationallyInvariantTerm(A) * 1/am::Hat2(2*J) * (
+	double SigmaJP = 1/am::Hat2(2*J) * (
 										- std::sqrt(J) * MJLSigma_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, J+1, q, A) 
 										+ std::sqrt(J + 1) * MJLSigma_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, J-1, q, A));
 	
@@ -680,7 +682,7 @@ double SigmaJPP_SevenOperator(int ni, int li, double ji, double bi, int nf, int 
 // Calculate the (reduced) matrix element : 
 //    <n' l' j' || Σ''_J(qr) || n l j>
 {
-	double SigmaJPP = TranslationallyInvariantTerm(A) * 1/am::Hat2(2*J) * (
+	double SigmaJPP = 1/am::Hat2(2*J) * (
 										 std::sqrt(J + 1) * MJLSigma_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, J+1, q, A) 
 										 + std::sqrt(J) * MJLSigma_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, J-1, q, A));
 	
@@ -693,7 +695,7 @@ double OmegaJ_SevenOperator(int ni, int li, double ji, double bi, int nf, int lf
 // Calculate the (reduced) matrix element : 
 //    <n' l' j' || Ω_J(qr) || n l j>
 {
-	double OmegaJ = MJSigmaNabla_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, q, A) ;
+	double OmegaJ = TranslationallyInvariantTerm(A) * MJSigmaNabla_MatrixElement(ni, li, ji, bi, nf, lf, jf, bf, J, q, A) ;
 		
 	return OmegaJ ;
 };
