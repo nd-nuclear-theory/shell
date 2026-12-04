@@ -1133,7 +1133,6 @@ int main(int argc, char **argv)
     int extra_N = (argc>=4) ? std::atoi(argv[3]) : 3;
     return WriteTranslationallyInvariantROBDMEFile(argv[2],extra_N) ? EXIT_SUCCESS : EXIT_FAILURE;
   }
-  if ((argc>=3) && (std::string(argv[1])=="--trinv"))
 
   if (argc>=3)
     {
