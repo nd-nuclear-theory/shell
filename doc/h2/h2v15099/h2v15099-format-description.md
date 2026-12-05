@@ -105,7 +105,7 @@ Syntax:
     wp, wn
 
   * wp (float): weight max for protons
-  * wp (float): weight max for neutrons
+  * wn (float): weight max for neutrons
 
 Example:
 

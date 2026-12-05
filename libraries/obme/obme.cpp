@@ -285,6 +285,10 @@ void OneBodyOperatorTensorProduct(
     for (std::size_t inner_subspace_index = 0; inner_subspace_index < space.size();
          ++inner_subspace_index)
     {
+      // This summation relies upon the full set of sectors (not just the upper
+      // triangle, or canonical, sectors) being stored from one-body operators,
+      // as are indeed allocated by the OrbitalSectorsLJPN constructor.
+      
       if (sectors_a.ContainsSector(bra_subspace_index, inner_subspace_index)
           && sectors_b.ContainsSector(inner_subspace_index, ket_subspace_index))
       {
