@@ -305,4 +305,42 @@ void OneBodyOperatorTensorProduct(
   }
 }
 
+void OneBodySTOperatorProduct(
+    int operator_type,
+    const basis::OrbitalSpaceLJPN& space,
+    const basis::OrbitalSectorsLJPN& sectors,
+    basis::OperatorBlocks<double>& matrices)
+{
+  assert(sectors.J0() == 0);
+  assert(sectors.g0() == 0);
+  assert(sectors.Tz0() == 0);
+  // initialize output matrices
+  basis::SetOperatorToIdentity(sectors, matrices);
+
+  for (std::size_t sector_index = 0; sector_index < sectors.size(); ++sector_index)
+  {
+    double factor;
+    // get sector and reference to block
+    const basis::OrbitalSectorsLJPN::SectorType& sector =
+        sectors.GetSector(sector_index);
+    const auto& bra_subspace = sector.bra_subspace();
+    const auto& ket_subspace = sector.ket_subspace();
+
+    assert(sector.IsDiagonal());
+    if(operator_type==1){
+      // Sz
+      factor = am::jjJCoupledAngularMomentumJ2RME(
+      bra_subspace.l(), HalfInt(1,2), bra_subspace.j(),
+      ket_subspace.l(), HalfInt(1,2), ket_subspace.j()
+      );
+      // Tz
+      double matrix_element = ((Tz0==0) ? double(sector.ket_subspace().Tz()) : 1.);
+      // SzTz
+      matrices[sector_index] = factor * matrix_element
+      * basis::OperatorBlock<double>::Identity(
+            sector.bra_subspace().size(), sector.ket_subspace().size()
+          );
+
+    }
+  }
 }  // namespace shell

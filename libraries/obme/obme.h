@@ -161,5 +161,22 @@ void OneBodyOperatorTensorProduct(
 //   sectors (OrbitalSectorsLJPN): one-body sectors
 //   matrices (OperatorBlocks): operator matrices
 
+void OneBodySTOperatorProduct(
+    int operator_type,
+    const basis::OrbitalSpaceLJPN& space,
+    const basis::OrbitalSectorsLJPN& sectors,
+    basis::OperatorBlocks<double>& matrices
+);
+// Compute reduced matrix elements of products of spin and isospin one-body
+// operators. This is essentially just the product of the respective 
+// individual matrix elements.
+
+// Arguments: 
+
+//   operator_type (int): Choice between ST, SzT, STz, SzTz
+//   space (OrbitalSpaceLJPN): one-body space
+//   sectors (OrbitalSectorsLJPN): one-body sectors
+//   matrices (OperatorBlocks): operator matrices
+
 };      // namespace shell
 #endif  // OBME_OBME_H_
